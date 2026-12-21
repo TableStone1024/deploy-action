@@ -1,0 +1,41 @@
+name: test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put this commit into the page
+        run: echo "$GITHUB_SHA" > test-site/action-test/version.txt
+      - name: Dry run
+        uses: ./
+        with:
+          api-key: ${{ secrets.TABLESTONE_API_KEY }}
+          directory: test-site
+          dry-run: "true"
+      - name: Deploy
+        id: deploy
+        uses: ./
+        with:
+          api-key: ${{ secrets.TABLESTONE_API_KEY }}
+          directory: test-site
+      - name: The site serves this commit
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          test -n "$URL"
+          for i in 1 2 3 4 5 6; do
+            got="$(curl -fsS "${URL%/}/action-test/version.txt?c=$GITHUB_SHA" || true)"
+            if [ "$got" = "$GITHUB_SHA" ]; then echo "live: $got"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::expected $GITHUB_SHA, the site served: $got"
+          exit 1
+      - name: A second deploy sends nothing
+        uses: ./
+        with:
+          api-key: ${{ secrets.TABLESTONE_API_KEY }}
+          directory: test-site

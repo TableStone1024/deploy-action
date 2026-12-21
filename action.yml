@@ -1,0 +1,42 @@
+name: Deploy to Tablestone
+description: Deploy a folder to your Tablestone site on every push. Website files plus fn/*.php functions; only changed files are sent.
+author: Tablestone
+branding:
+  icon: upload-cloud
+  color: green
+inputs:
+  api-key:
+    description: A Tablestone API key. Create one on your dashboard and store it as a repository secret.
+    required: true
+  directory:
+    description: The folder to deploy. Files in fn/ become functions; everything else is your website.
+    default: "."
+  prune:
+    description: Set to "true" to also delete files and functions on the site that are not in the folder.
+    default: "false"
+  dry-run:
+    description: Set to "true" to list what would change without changing anything.
+    default: "false"
+  cli-version:
+    description: A tablestone-cli version to pin, for example 1.1.0. Empty means the newest.
+    default: ""
+  index-url:
+    description: The package index the CLI is installed from.
+    default: https://tablestone.fluxionlabs.org/simple/
+outputs:
+  url:
+    description: The address the folder was deployed to.
+    value: ${{ steps.deploy.outputs.url }}
+runs:
+  using: composite
+  steps:
+    - id: deploy
+      shell: bash
+      env:
+        TABLESTONE_API_KEY: ${{ inputs.api-key }}
+        TS_DIRECTORY: ${{ inputs.directory }}
+        TS_PRUNE: ${{ inputs.prune }}
+        TS_DRY_RUN: ${{ inputs.dry-run }}
+        TS_CLI_VERSION: ${{ inputs.cli-version }}
+        TS_INDEX_URL: ${{ inputs.index-url }}
+      run: bash "$GITHUB_ACTION_PATH/deploy.sh"
