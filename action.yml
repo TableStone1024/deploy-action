@@ -1,5 +1,5 @@
 name: Deploy to Tablestone
-description: Deploy a folder to your Tablestone site on every push. Website files plus fn/*.php functions; only changed files are sent.
+description: Deploy a folder to your Tablestone site on every push, or to a preview address for a pull request. Only changed files are sent.
 author: Tablestone
 branding:
   icon: upload-cloud
@@ -17,15 +17,21 @@ inputs:
   dry-run:
     description: Set to "true" to list what would change without changing anything.
     default: "false"
+  preview:
+    description: A preview name such as pr-12. The folder goes to its own preview address; the live site's files are not touched.
+    default: ""
+  delete-preview:
+    description: Set to "true" to delete the preview named in "preview" instead of deploying (for when a pull request closes).
+    default: "false"
   cli-version:
-    description: A tablestone-cli version to pin, for example 1.1.0. Empty means the newest.
+    description: A tablestone-cli version to pin, for example 1.2.0. Empty means the newest.
     default: ""
   index-url:
     description: The package index the CLI is installed from.
     default: https://tablestone.fluxionlabs.org/simple/
 outputs:
   url:
-    description: The address the folder was deployed to.
+    description: The address the folder was deployed to (the preview's address for a preview).
     value: ${{ steps.deploy.outputs.url }}
 runs:
   using: composite
@@ -37,6 +43,8 @@ runs:
         TS_DIRECTORY: ${{ inputs.directory }}
         TS_PRUNE: ${{ inputs.prune }}
         TS_DRY_RUN: ${{ inputs.dry-run }}
+        TS_PREVIEW: ${{ inputs.preview }}
+        TS_DELETE_PREVIEW: ${{ inputs.delete-preview }}
         TS_CLI_VERSION: ${{ inputs.cli-version }}
         TS_INDEX_URL: ${{ inputs.index-url }}
       run: bash "$GITHUB_ACTION_PATH/deploy.sh"

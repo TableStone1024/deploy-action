@@ -39,3 +39,34 @@ jobs:
         with:
           api-key: ${{ secrets.TABLESTONE_API_KEY }}
           directory: test-site
+      - name: Deploy the same folder to a preview
+        id: preview
+        uses: ./
+        with:
+          api-key: ${{ secrets.TABLESTONE_API_KEY }}
+          directory: test-site
+          preview: action-test
+      - name: The preview serves this commit and is marked noindex
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+        run: |
+          test -n "$URL"
+          case "$URL" in *--action-test-site.*) ;; *) echo "::error::not a preview address: $URL"; exit 1;; esac
+          for i in $(seq 1 18); do
+            got="$(curl -fsSL "${URL%/}/action-test/version.txt" || true)"
+            if [ "$got" = "$GITHUB_SHA" ]; then
+              echo "preview: $got"
+              curl -fsSI "${URL%/}/action-test/" | grep -i '^x-robots-tag: noindex'
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::expected $GITHUB_SHA, the preview served: $got"
+          exit 1
+      - name: Delete the preview
+        if: always()
+        uses: ./
+        with:
+          api-key: ${{ secrets.TABLESTONE_API_KEY }}
+          preview: action-test
+          delete-preview: "true"

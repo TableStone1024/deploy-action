@@ -26,11 +26,29 @@ PACKAGE="tablestone-cli"
 [ -n "${TS_CLI_VERSION:-}" ] && PACKAGE="tablestone-cli==$TS_CLI_VERSION"
 "$BIN/python" -m pip install --quiet --disable-pip-version-check --index-url "$TS_INDEX_URL" "$PACKAGE"
 
+LOG="${RUNNER_TEMP:-/tmp}/tablestone-deploy.log"
+
+if [ "${TS_DELETE_PREVIEW:-false}" = "true" ]; then
+  if [ -z "${TS_PREVIEW:-}" ]; then
+    echo "::error::delete-preview needs the preview's name in 'preview'."
+    exit 2
+  fi
+  "$BIN/python" -m tablestone_cli preview delete "$TS_PREVIEW" | tee "$LOG"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then tail -n 1 "$LOG" >> "$GITHUB_STEP_SUMMARY"; fi
+  exit 0
+fi
+
 ARGS=(deploy "$TS_DIRECTORY")
+if [ -n "${TS_PREVIEW:-}" ]; then
+  if [ "$TS_PRUNE" = "true" ]; then
+    echo "::error::prune is for the live site. A preview always mirrors the folder, so leave prune off."
+    exit 2
+  fi
+  ARGS+=(--preview "$TS_PREVIEW")
+fi
 [ "$TS_PRUNE" = "true" ] && ARGS+=(--prune --yes)
 [ "$TS_DRY_RUN" = "true" ] && ARGS+=(--dry-run)
 
-LOG="${RUNNER_TEMP:-/tmp}/tablestone-deploy.log"
 "$BIN/python" -m tablestone_cli "${ARGS[@]}" | tee "$LOG"
 
 URL="$(grep -Eo 'https://[^ ]+' "$LOG" | tail -n 1 || true)"
@@ -39,7 +57,9 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
 fi
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -n "$URL" ]; then
   {
-    if [ "$TS_DRY_RUN" = "true" ]; then echo "Dry run for $URL (nothing was changed)"; else echo "Deployed to $URL"; fi
+    if [ "$TS_DRY_RUN" = "true" ]; then echo "Dry run for $URL (nothing was changed)"
+    elif [ -n "${TS_PREVIEW:-}" ]; then echo "Preview deployed to $URL"
+    else echo "Deployed to $URL"; fi
     echo
     echo '```'
     sed -n '2p' "$LOG"
