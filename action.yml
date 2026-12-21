@@ -1,5 +1,5 @@
 name: Deploy to Tablestone
-description: Deploy a folder to your Tablestone site on every push, or to a preview address for a pull request. Only changed files are sent.
+description: Deploy a folder to your Tablestone site on every push, or to a preview address for a pull request.
 author: Tablestone
 branding:
   icon: upload-cloud
