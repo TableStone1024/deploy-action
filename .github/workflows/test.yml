@@ -28,7 +28,7 @@ jobs:
         run: |
           test -n "$URL"
           for i in 1 2 3 4 5 6; do
-            got="$(curl -fsS "${URL%/}/action-test/version.txt?c=$GITHUB_SHA" || true)"
+            got="$(curl -fsSL "${URL%/}/action-test/version.txt" || true)"
             if [ "$got" = "$GITHUB_SHA" ]; then echo "live: $got"; exit 0; fi
             sleep 10
           done
